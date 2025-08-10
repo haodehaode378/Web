@@ -1,0 +1,7 @@
+# gitignore for python project
+
+.coverage
+*.pyc
+*.pyo
+__pycache__/
+*.so
