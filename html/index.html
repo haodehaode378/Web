@@ -40,7 +40,7 @@
         }
 
         #container {
-            width: 90%;
+            width: 95%;
             height: 500px;
             margin: 20px auto;
         }
@@ -79,6 +79,10 @@
             <td>LTR</td>
             <!-- LTR数据列将由JS动态生成 -->
         </tr>
+        <tr>
+            <td>FR</td>
+            <!-- FR数据列将由JS动态生成 -->
+        </tr>
     </table>
     
     <div id="container">图表加载中...</div>
@@ -111,7 +115,7 @@
             });
             
             // 为数据行创建单元格
-            for (let i = 1; i <= 3; i++) {
+            for (let i = 1; i <= 4; i++) {
                 const row = table.rows[i];
                 while (row.cells.length > 1) {
                     row.deleteCell(1);
@@ -206,7 +210,7 @@
         // 填充表格数据
         function fillTable(data, selectedDate) {
             const table = document.getElementById('resultTable');
-            const rowIndexMap = { ERI: 1, YRR: 2, LTR: 3 };
+            const rowIndexMap = { ERI: 1, YRR: 2, LTR: 3, FR: 4 };
 
             Object.keys(rowIndexMap).forEach(key => {
                 const rowIndex = rowIndexMap[key];
@@ -248,7 +252,7 @@
                     }
                 },
                 legend: {
-                    data: ['ERI', 'YRR', 'LTR'],
+                    data: ['ERI', 'YRR', 'LTR', 'FR'],
                     top: 30
                 },
                 grid: {
@@ -272,7 +276,7 @@
                     {
                         name: 'ERI',
                         type: 'line',
-                        data: data.ERI.rate.map(v => (v/12).toFixed(2)),
+                        data: data.ERI.rate.map(v => (v).toFixed(2)),
                         lineStyle: { width: 2 },
                         itemStyle: { radius: 4 },
                         color: '#FFA500',
@@ -280,7 +284,7 @@
                     {
                         name: 'YRR',
                         type: 'line',
-                        data: data.YRR.rate.map(v => (v/12).toFixed(2)),
+                        data: data.YRR.rate.map(v => (v).toFixed(2)),
                         lineStyle: { width: 2 },
                         itemStyle: { radius: 4 },
                         color: '#FF00FF',
@@ -288,10 +292,18 @@
                     {
                         name: 'LTR',
                         type: 'line',
-                        data: data.LTR.rate.map(v => (v/12).toFixed(2)),
+                        data: data.LTR.rate.map(v => (v).toFixed(2)),
                         lineStyle: { width: 2 },
                         itemStyle: { radius: 4 },
                         color: '#00FFFF',
+                    },
+                    {
+                        name: 'FR',
+                        type: 'line',
+                        data: data.FR.rate.map(v => (v).toFixed(2)),
+                        lineStyle: { width: 2 },
+                        itemStyle: { radius: 4 },
+                        color: '#008000'
                     }
                 ]
             };

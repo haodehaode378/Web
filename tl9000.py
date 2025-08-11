@@ -2,15 +2,34 @@ import pymysql
 from datetime import datetime
 import calendar
 import sys
+from typing import Dict, List, Any
+def calculate_repair_rate_history (board_code: str, end_date_str: str = "", months: int = 12) -> Dict[str, Any]:
+    if not end_date_str:
+        end_date = datetime.now().date()
+    else:
+        end_date = datetime.strptime(end_date_str, "%Y-%m-%d").date()
 
+    results = {
+        "board_id": board_code,
+        "ERI": {"numerator": [], "denominator": [], "rate": []},
+        "YRR": {"numerator": [], "denominator": [], "rate": []},
+        "LTR": {"numerator": [], "denominator": [], "rate": []},
+        "FR": {"numerator": [], "denominator": [], "rate": []}
+    }
 
+    # 计算从结束日期前 (months-1) 个月到结束日期的数据
+    for i in range(months-1, -1, -1):
+        current_date = subtract_months(end_date, i)
+        rates = calculate_repair_rate(board_code, current_date.strftime('%Y-%m-%d'))
+        
+        # 添加各类型的数据
+        for rate_type in ["ERI", "YRR", "LTR", "FR"]:
+            results[rate_type]["numerator"].append(rates[rate_type]["numerator"])
+            results[rate_type]["denominator"].append(rates[rate_type]["denominator"])
+            results[rate_type]["rate"].append(rates[rate_type]["rate"])
+
+    return results
 def calculate_repair_rate(board_code, end_date):
-    """
-    计算指定类别的返修率（三个时间段）：
-    1. 生产时间在截止日期前7 - 18个月的板件返修率
-    2. 生产时间在截止日期前19个月的板件返修率
-    3. 生产时间在截止日期前1 - 6个月的板件返修率
-    """
     conn = None
     try:
         # 连接到MySQL数据库
@@ -42,8 +61,12 @@ def calculate_repair_rate(board_code, end_date):
                     'end': subtract_months(end_date_dt, 7)
                 },
                 'LTR': {
-                    'start': subtract_months(end_date_dt, 19),
+                    'start': subtract_months(end_date_dt, 35),
                     'end': subtract_months(end_date_dt, 18)
+                },
+                'FR': {
+                    'start': subtract_months(end_date_dt, 35),
+                    'end': subtract_months(end_date_dt, 0) 
                 }
             }
 
@@ -63,29 +86,46 @@ def calculate_repair_rate(board_code, end_date):
                 denominator_result = cursor.fetchone()
                 denominator = denominator_result['total'] if denominator_result else 0
 
-                # 查询分子：该时间段内生产且在截止日期前返修的板件数
-                sql_numerator = """
-                    SELECT COALESCE(SUM(count), 0) AS repaired
-                    FROM repair_stats_sum
-                    WHERE category = %s
-                    AND board_code = %s
-                    AND repair_date >= %s
-                    AND repair_date < %s
-                    AND repair_date <= %s
-                """
-                cursor.execute(sql_numerator, (
-                    period_name,
-                    board_code,
-                    dates['start'],
-                    dates['end'],
-                    end_date_dt
-                ))
+                if period_name == 'FR':
+                    sql_numerator = """
+                        SELECT COALESCE(SUM(count), 0) AS repaired
+                        FROM repair_stats_sum
+                        WHERE board_code = %s
+                        AND category <> 'wu'
+                        AND repair_date >= %s
+                        AND repair_date < %s
+                        AND repair_date <= %s
+                    """
+                    cursor.execute(sql_numerator, (
+                        board_code,
+                        dates['start'],
+                        dates['end'],
+                        end_date_dt
+                    ))
+                else:
+                    sql_numerator = """
+                        SELECT COALESCE(SUM(count), 0) AS repaired
+                        FROM repair_stats_sum
+                        WHERE category = %s
+                        AND board_code = %s
+                        AND repair_date >= %s
+                        AND repair_date < %s
+                        AND repair_date <= %s
+                    """
+                    cursor.execute(sql_numerator, (
+                        period_name,
+                        board_code,
+                        dates['start'],
+                        dates['end'],
+                        end_date_dt
+                    ))
+                
                 numerator_result = cursor.fetchone()
                 numerator = numerator_result['repaired'] if numerator_result else 0
 
                 # 计算返修率（避免除零错误）
                 if denominator > 0:
-                    rate = (numerator / denominator) * 100 * 12
+                    rate = (numerator / denominator) * 100
                 else:
                     rate = 0
 
@@ -161,5 +201,7 @@ if __name__ == "__main__":
                 f"(返修数: {rates['YRR']['numerator']}, 总生产数: {rates['YRR']['denominator']})")
         print(f"3.LTR 19个月返修率: {rates['LTR']['rate']:.2f}% "
                 f"(返修数: {rates['LTR']['numerator']}, 总生产数: {rates['LTR']['denominator']})")
+        print(f"4.FR 截止日期前返修率: {rates['FR']['rate']:.2f}% "
+                f"(返修数: {rates['FR']['numerator']}, 总生产数: {rates['FR']['denominator']})")
     else:
         print("未能计算出返修率，请检查输入和数据库连接。")
