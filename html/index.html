@@ -1,278 +1,304 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.6.0/echarts.min.js"></script>
-    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.7/css/bootstrap.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+    <link href="./bootstrap.min.css" rel="stylesheet" />
+    <title>返修率分析系统</title>
+    <style>
+        #materialSelect,
+        #selectDate {
+            padding: 6px 12px;
+            height: 38px;
+            box-sizing: border-box;
+        }
 
-    <title>Document</title>
+        p {
+            text-align: center;
+            font-size: 30px;
+            font-weight: bold;
+        }
+
+        form {
+            display: block;
+            margin: 0 auto;
+            text-align: center;
+            justify-self: center;
+        }
+
+        table {
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .row {
+            margin-top: 50px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        #container {
+            width: 90%;
+            height: 500px;
+            margin: 20px auto;
+        }
+    </style>
 </head>
-<style>
-/*    table {
-    table-layout: fixed; 
-    width: 100%; 
-    border-collapse: collapse; 
-    }
-    th, td {
-    border: 1px solid #000;
-    padding: 8px;
-    text-align: center;
-    width: 8.33%; 
-  }
-*/
-    p{
-        text-align: center;
-        font-size: 30px;
-        font-weight: bold;
-    }
-    form{
-        display: block;
-        margin: 0 auto;
-        text-align: center;
-        justify-self: center;
-    }
-    table{
-        margin: 0 auto;
-        text-align: center;
-    }
-</style>
 
 <body>
-        <form action="url" method="get" name="myForm" onsubmit="handleSubmit(event)">
-        <p>请选择单板料号</p>
-        <table border="1" width="600" height="400">
-        
-            <tr>
-                
-                <td><select name="select" id="materialSelect">
-                </select></td>
-            </tr>
-            <tr>
-            <td>
-                <input type="date" id="selectDate" value="2024-01-02"> 
-            </td>
+    <p>返修率分析系统</p>
+
+    <div class="row row-cols-auto">
+        <div class="col">
+            <select name="select" id="materialSelect"></select>
+        </div>
+        <div class="col">
+            <input type="date" id="selectDate" value="2024-01-02">
+        </div>
+        <div class="col">
+            <input type="submit" value="提交" class="btn btn-primary" id="submitBtn" onclick="handleSubmit(event)">
+        </div>
+    </div>
+
+    <table border="1" width="100%" id="resultTable" class="table table-striped table-dark">
+        <tr>
+            <th>月度</th>
+            <!-- 月度列将由JS动态生成 -->
         </tr>
-            <tr>
-                
-                <td><input type="submit" value="提交" class="btn btn-primary"></td>
-            </tr>
-        </table>
-
-    </form>
-
-        <table border="1" width="100%" id ="resultTable" class="table table-striped  table-dark">
-            <tr>
-                <th>月度</th>
-                <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th>
-            </tr>
-            <tr>
-                <td>ERI</td>
-                <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
-            </tr>
-            <tr>
-                <td>YRR</td>
-                <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
-            </tr>
-            <tr>
-                <td>LTR</td>
-                <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
-            </tr>        
-        </table>
-<div>
-    <div id="container">这里放图</div>
-</div>
-
-<script>
-    const materialSelect = document.getElementById('materialSelect'); 
-
-
-
-
+        <tr>
+            <td>ERI</td>
+            <!-- ERI数据列将由JS动态生成 -->
+        </tr>
+        <tr>
+            <td>YRR</td>
+            <!-- YRR数据列将由JS动态生成 -->
+        </tr>
+        <tr>
+            <td>LTR</td>
+            <!-- LTR数据列将由JS动态生成 -->
+        </tr>
+    </table>
     
-    //fetch(url)
-    //.then(response => response.json()) 
-    //.then(data => console.log(data)) 
-    //.catch(error => console.error('Error:', error));
+    <div id="container">图表加载中...</div>
 
-    fetch('/board/materials')
-        .then(response => (response.json()))
-
-
-        .then(data => { 
-            const defaultOption = document.createElement('option');
-            defaultOption.value = '';
-            defaultOption.textContent = '请选择物料';
-            defaultOption.disabled = true;
-            defaultOption.selected = true;
-            materialSelect.appendChild(defaultOption);
-
-            data.forEach(material => {
-                const option = document.createElement('option');
-                option.value = material.material_code;
-                option.textContent = `${material.material_code} - ${material.material_desc}`;
-                materialSelect.appendChild(option);
-            });
-        })
-        .catch(error => {
-            console.error('加载物料失败:', error);
-            materialSelect.innerHTML = '';
-            const errorOption = document.createElement('option');
-            errorOption.value = '';
-            errorOption.textContent = '加载失败，请刷新页面';
-            materialSelect.appendChild(errorOption);
-        });
-
-        
-
-        async function handleSubmit(event) {
-        event.preventDefault();
-        const boardId = document.getElementById('materialSelect').value;
-        const selectedDate = document.getElementById('selectDate').value;
-
-        if (!boardId) {
-            alert('请选择物料！');
-            return;
-        }
-
-        try {
-            
-            const response = await fetch(`/api/${boardId}?date=${selectedDate}`, {
-                method: 'get',
-            });
-
-            if (!response.ok) {
-                throw new Error('请求失败: ' + response.status);
-            }
-
-            const result = await response.json();
-            
-            fillTable(result);
-
-            drawStackedLineChart(result);
-
-        } catch (error) {
-            console.error('提交失败:', error);
-            alert('获取数据失败，请重试！');
-        }
-    }
-
-    function fillTable(data) {
-        const table = document.getElementById('resultTable');
-        const rowIndexMap = { ERI: 1, YRR: 2, LTR: 3 }; 
-
-        Object.keys(rowIndexMap).forEach(key => {
-        const rowIndex = rowIndexMap[key];
-        const row = table.rows[rowIndex];
-        const rawData = data[key]?.rate || []; 
-
-
-        for (let col = 1; col <= 12; col++) { 
-          const value = rawData[col - 1];    
-          let formatted = '0.00'; 
-
-          if (value !== undefined && !isNaN(value)) {
-            formatted = Number(value).toFixed(2);
-          }
-
- 
-          row.cells[col].textContent = formatted;
-        }
-      });
-}
-
-</script>
-
-
-<style>
-    /* 为图表容器设置宽高，确保图表可见 */
-    #container {
-        width: 80%;
-        height: 500px;
-        margin: 20px auto; /* 居中显示 */
-    }
-</style>
-
-<title>返修率分析系统</title>
-    <!-- 引入 ECharts 库 -->
-    <!-- <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script> -->
     <script>
+        const materialSelect = document.getElementById('materialSelect');
         let chart = echarts.init(document.getElementById('container'));
 
-// 定义绘制堆叠折线图的函数（接收接口返回的数据）
-function drawStackedLineChart(data) {
-    // 处理x轴数据（月度，如1-12月）
-    const months = Array.from({length: data.ERI.rate.length}, (_, i) => `${i+1}月`);
-    
-    // 配置图表选项
-    const option = {
-        title: {
-            text: `单板料号 ${data.board_id} 的堆叠折线图`,
-            left: 'center'
-        },
-        tooltip: {
-            trigger: 'axis', // 鼠标悬停时显示数据
-            axisPointer: { type: 'shadow' }
-        },
-        legend: {
-            data: ['ERI', 'YRR', 'LTR'], // 图例（对应三条线）
-            top: 30
-        },
-        grid: {
-            left: '3%',
-            right: '4%',
-            bottom: '3%',
-            containLabel: true // 包含坐标轴标签
-        },
-        xAxis: {
-            type: 'category',
-        },
-        yAxis: {
-            type: 'value',
-            name: '比率',
-            axisLabel: {
-                formatter: '{value}%' // 显示百分比
+        // 获取当前日期并设置默认值
+        const today = new Date();
+        const defaultDate = `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}-${today.getDate().toString().padStart(2, '0')}`;
+        document.getElementById('selectDate').value = defaultDate;
+
+        // 动态生成月份标题的函数
+        function generateMonthHeaders(selectedDate) {
+            const table = document.getElementById('resultTable');
+            const headerRow = table.rows[0];
+            
+            // 清空现有的月份标题（保留第一列"月度"）
+            while (headerRow.cells.length > 1) {
+                headerRow.deleteCell(1);
             }
-        },
-        series: [
-            {
-                name: 'ERI',
-                type: 'line',
-                stack: 'total', // 堆叠分组（同组数据堆叠）
-                data: data.ERI.rate.map(v => v ), // 转换为百分比
-                lineStyle: { width: 2 },
-                itemStyle: { radius: 4 },
-                color: '#FFA500',
-            },
-            {
-                name: 'YRR',
-                type: 'line',
-                stack: 'total',
-                data: data.YRR.rate.map(v => v ),
-                lineStyle: { width: 2 },
-                itemStyle: { radius: 4 },
-                color: '#FF00FF',
-            },
-            {
-                name: 'LTR',
-                type: 'line',
-                stack: 'total',
-                data: data.LTR.rate.map(v => v ),
-                lineStyle: { width: 2 },
-                itemStyle: { radius: 4 },
-                color: '#00FFFF',
+            
+            // 生成12个月份的标题（从选定日期往前推11个月）
+            const months = get12Months(selectedDate);
+            months.forEach(month => {
+                const th = document.createElement('th');
+                th.textContent = month;
+                headerRow.appendChild(th);
+            });
+            
+            // 为数据行创建单元格
+            for (let i = 1; i <= 3; i++) {
+                const row = table.rows[i];
+                while (row.cells.length > 1) {
+                    row.deleteCell(1);
+                }
+                for (let j = 0; j < 12; j++) {
+                    const cell = row.insertCell(-1);
+                    cell.textContent = '0.00';
+                }
             }
-        ]
-    };
-    console.log(option);
-    // 设置配置项并渲染图表
-    chart.setOption(option);
-}
+        }
+
+        // 根据选定日期生成12个月份（YYYY-MM格式）
+        function get12Months(dateStr) {
+            const selectedDate = new Date(dateStr);
+            const result = [];
+            
+            for (let i = 11; i >= 0; i--) {
+                const date = new Date(selectedDate);
+                date.setMonth(date.getMonth() - i);
+                
+                const year = date.getFullYear();
+                const month = (date.getMonth() + 1).toString().padStart(2, '0');
+                result.push(`${year}-${month}`);
+            }
+            
+            return result;
+        }
+
+        // 初始化表格月份标题
+        generateMonthHeaders(defaultDate);
+
+        // 加载物料数据
+        fetch('/board/materials')
+            .then(response => response.json())
+            .then(data => {
+                const defaultOption = document.createElement('option');
+                defaultOption.value = '';
+                defaultOption.textContent = '请选择物料';
+                defaultOption.disabled = true;
+                defaultOption.selected = true;
+                materialSelect.appendChild(defaultOption);
+
+                data.forEach(material => {
+                    const option = document.createElement('option');
+                    option.value = material.material_code;
+                    option.textContent = `${material.material_code} - ${material.material_desc}`;
+                    materialSelect.appendChild(option);
+                });
+            })
+            .catch(error => {
+                console.error('加载物料失败:', error);
+                materialSelect.innerHTML = '';
+                const errorOption = document.createElement('option');
+                errorOption.value = '';
+                errorOption.textContent = '加载失败，请刷新页面';
+                materialSelect.appendChild(errorOption);
+            });
+
+        // 提交处理函数
+        async function handleSubmit(event) {
+            event.preventDefault();
+            const boardId = document.getElementById('materialSelect').value;
+            const selectedDate = document.getElementById('selectDate').value;
+
+            if (!boardId) {
+                alert('请选择物料！');
+                return;
+            }
+
+            try {
+                // 更新表格月份标题
+                generateMonthHeaders(selectedDate);
+                
+                const response = await fetch(`/api/${boardId}?date=${selectedDate}`, {
+                    method: 'GET',
+                });
+
+                if (!response.ok) {
+                    throw new Error('请求失败: ' + response.status);
+                }
+
+                const result = await response.json();
+                fillTable(result, selectedDate);
+                drawStackedLineChart(result, selectedDate);
+
+            } catch (error) {
+                console.error('提交失败:', error);
+                alert('获取数据失败，请重试！');
+            }
+        }
+
+        // 填充表格数据
+        function fillTable(data, selectedDate) {
+            const table = document.getElementById('resultTable');
+            const rowIndexMap = { ERI: 1, YRR: 2, LTR: 3 };
+
+            Object.keys(rowIndexMap).forEach(key => {
+                const rowIndex = rowIndexMap[key];
+                const row = table.rows[rowIndex];
+                const rawData = data[key]?.rate || [];
+
+                for (let col = 1; col <= 12; col++) {
+                    const value = rawData[col - 1];
+                    let formatted = '0.00';
+
+                    if (value !== undefined && !isNaN(value)) {
+                        formatted = Number(value).toFixed(2);
+                    }
+
+                    row.cells[col].textContent = formatted;
+                }
+            });
+        }
+
+        // 绘制堆叠折线图
+        function drawStackedLineChart(data, selectedDate) {
+            // 生成12个月份作为X轴数据
+            const months = get12Months(selectedDate);
+            
+            // 配置图表选项
+            const option = {
+                title: {
+                    text: `物料 ${data.board_id} 的返修率趋势`,
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        let result = params[0].name + '<br/>';
+                        params.forEach(param => {
+                            result += `${param.seriesName}: ${param.value}%<br/>`;
+                        });
+                        return result;
+                    }
+                },
+                legend: {
+                    data: ['ERI', 'YRR', 'LTR'],
+                    top: 30
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: months
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '返修率 (%)',
+                    axisLabel: {
+                        formatter: '{value}%'
+                    }
+                },
+                series: [
+                    {
+                        name: 'ERI',
+                        type: 'line',
+                        data: data.ERI.rate.map(v => (v/12).toFixed(2)),
+                        lineStyle: { width: 2 },
+                        itemStyle: { radius: 4 },
+                        color: '#FFA500',
+                    },
+                    {
+                        name: 'YRR',
+                        type: 'line',
+                        data: data.YRR.rate.map(v => (v/12).toFixed(2)),
+                        lineStyle: { width: 2 },
+                        itemStyle: { radius: 4 },
+                        color: '#FF00FF',
+                    },
+                    {
+                        name: 'LTR',
+                        type: 'line',
+                        data: data.LTR.rate.map(v => (v/12).toFixed(2)),
+                        lineStyle: { width: 2 },
+                        itemStyle: { radius: 4 },
+                        color: '#00FFFF',
+                    }
+                ]
+            };
+
+            // 设置配置项并渲染图表
+            chart.setOption(option);
+        }
     </script>
-
-
-    
 </body>
 </html>

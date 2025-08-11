@@ -2,13 +2,10 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from datetime import datetime
 from tl9000 import calculate_repair_rate, subtract_months
-import pymysql
-import json
+from query_2 import get_all_materials
+from date import get_12_months
 
 app = FastAPI()
-
-
-
 
 @app.get("/api/{board_id}")
 async def read_item(board_id, date = "", months :int= 12):
@@ -52,43 +49,10 @@ async def read_item(board_id, date = "", months :int= 12):
 
 
 @app.get("/board/materials")
-async def get_all_materials():
-    conn = None
-    try:
-        conn = pymysql.connect(
-            host='localhost',
-            user='root',
-            password='123456',
-            database='三江',
-            charset='utf8mb4',
-            cursorclass=pymysql.cursors.DictCursor
-        )
-        
-        materials = []
-        
-        with conn.cursor() as cursor:
-            sql = """
-            SELECT  
-            material_code,
-            material_desc
-            FROM material_info"""
-            cursor.execute(sql)
-            results = cursor.fetchall()
-            for row in results:
-                materials.append({
-                    "material_code": row["material_code"],
-                    "material_desc": row["material_desc"]
-                })
-                
-        return materials
-        
-    except pymysql.Error as e:
-        return {"error": f"数据库错误 (code {e.args[0]}): {e.args[1]}"}
-    except Exception as e:
-        return {"error": f"程序错误: {e}"}
-    finally:
-        if conn:
-            conn.close()
+async def materials():
+    materials=get_all_materials()
+    return materials
+
 
 app.mount("/", StaticFiles(directory="html", html=True), name="static")
 
