@@ -2,7 +2,9 @@ import pymysql
 from datetime import datetime
 import calendar
 import sys
-from typing import Dict, List, Any
+from typing import Dict, Any
+from decimal import Decimal
+
 def calculate_repair_rate_history (board_code: str, end_date_str: str = "", months: int = 12) -> Dict[str, Any]:
     if not end_date_str:
         end_date = datetime.now().date()
@@ -86,12 +88,13 @@ def calculate_repair_rate(board_code, end_date):
                 denominator_result = cursor.fetchone()
                 denominator = denominator_result['total'] if denominator_result else 0
 
+                # 查询主要返修数
                 if period_name == 'FR':
                     sql_numerator = """
                         SELECT COALESCE(SUM(count), 0) AS repaired
                         FROM repair_stats_sum
                         WHERE board_code = %s
-                        AND category <> 'wu'
+                        AND category <> 'N/A'
                         AND repair_date >= %s
                         AND repair_date < %s
                         AND repair_date <= %s
@@ -122,6 +125,29 @@ def calculate_repair_rate(board_code, end_date):
                 
                 numerator_result = cursor.fetchone()
                 numerator = numerator_result['repaired'] if numerator_result else 0
+                
+                # 查询N/A类别的返修数（所有类型都需要加上N/A的1/3）
+                sql_na_numerator = """
+                    SELECT COALESCE(SUM(count), 0) AS na_repaired
+                    FROM repair_stats_sum
+                    WHERE board_code = %s
+                    AND category = 'N/A'
+                    AND repair_date >= %s
+                    AND repair_date < %s
+                    AND repair_date <= %s
+                """
+                cursor.execute(sql_na_numerator, (
+                    board_code,
+                    dates['start'],
+                    dates['end'],
+                    end_date_dt
+                ))
+                
+                na_numerator_result = cursor.fetchone()
+                na_numerator = na_numerator_result['na_repaired'] if na_numerator_result else 0
+                
+                # 将N/A类别的1/3加到总返修数中
+                numerator += na_numerator * Decimal('1')/Decimal('3')
 
                 # 计算返修率（避免除零错误）
                 if denominator > 0:
@@ -148,8 +174,6 @@ def calculate_repair_rate(board_code, end_date):
     finally:
         if conn:
             conn.close()
-
-
 def subtract_months(dt, months):
     """从给定日期减去指定的月份数，返回DATE对象"""
     # 计算新的年份和月份

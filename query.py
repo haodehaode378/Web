@@ -1,40 +1,56 @@
-from tl9000 import calculate_repair_rate, subtract_months
+import pymysql
 import json
-from datetime import datetime
 
-board_code = "2005511"
-end_date = datetime(2024,6,1).date()
-month_count = 24
+def get_all_materials():
+    """获取所有物料信息"""
+    conn = None
+    try:
+        # 连接到MySQL数据库（使用与tl90002.py相同的连接参数）
+        conn = pymysql.connect(
+            host='localhost',
+            user='root',
+            password='123456',
+            database='三江',
+            charset='utf8mb4',
+            cursorclass=pymysql.cursors.DictCursor
+        )
+        
+        materials = []
+        
+        with conn.cursor() as cursor:
+            # 查询语句，获取material_info表的所有数据
+            sql = """
+            SELECT  
+            material_code,
+            material_desc
+            FROM material_info"""
+            cursor.execute(sql)
+            
+            # 获取所有查询结果
+            results = cursor.fetchall()
+            
+            # 将结果转换为字典列表
+            for row in results:
+                materials.append({
+                    "material_code": row["material_code"],
+                    "material_desc": row["material_desc"]
+                })
+                
+        return materials
+        
+    except pymysql.Error as e:
+        print(f"数据库错误 (code {e.args[0]}): {e.args[1]}")
+        return []
+    except Exception as e:
+        print(f"程序错误: {e}")
+        return []
+    finally:
+        if conn:
+            conn.close()
 
-results = {
-    "board_code": board_code,
-    "ERI": {
-        "numerator": [],
-        "denominator": [],
-        "rate": []
-    },
-    "YRR": {
-        "numerator": [],
-        "denominator": [],
-        "rate": []
-    },
-    "LTR": {
-        "numerator": [],
-        "denominator": [],
-        "rate": []
-    }
-}
-
-for i in range(month_count-1,-1,-1):
-    date = subtract_months(end_date, i)
-    rates = calculate_repair_rate(board_code, date.strftime('%Y-%m-%d'))
-    results["ERI"]["numerator"].append(rates["ERI"]["numerator"])
-    results["ERI"]["denominator"].append(rates["ERI"]["denominator"])
-    results["ERI"]["rate"].append(rates["ERI"]["rate"])
-    results["YRR"]["numerator"].append(rates["YRR"]["numerator"])
-    results["YRR"]["denominator"].append(rates["YRR"]["denominator"])
-    results["YRR"]["rate"].append(rates["YRR"]["rate"])
-    results["LTR"]["numerator"].append(rates["LTR"]["numerator"])
-    results["LTR"]["denominator"].append(rates["LTR"]["denominator"])
-    results["LTR"]["rate"].append(rates["LTR"]["rate"])
-print(json.dumps(results, indent=2, ensure_ascii=False))
+if __name__ == "__main__":
+    # 获取所有物料信息
+    materials = get_all_materials()
+    
+    # 以JSON格式输出结果
+    print(json.dumps(materials, indent=2, ensure_ascii=False))
