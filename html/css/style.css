@@ -1,0 +1,37 @@
+#materialSelect,
+#selectDate {
+    padding: 6px 12px;
+    height: 38px;
+    box-sizing: border-box;
+}
+
+p {
+    text-align: center;
+    font-size: 30px;
+    font-weight: bold;
+}
+
+form {
+    display: block;
+    margin: 0 auto;
+    text-align: center;
+    justify-self: center;
+}
+
+.table {
+    margin: 0 auto;
+    text-align: center;
+}
+
+.row {
+    margin-top: 50px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+#container {
+    width: 95%;
+    height: 500px;
+    margin: 20px auto;
+}
+

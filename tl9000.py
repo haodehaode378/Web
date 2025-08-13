@@ -1,11 +1,12 @@
 import pymysql
 from datetime import datetime
-import calendar
 import sys
 from typing import Dict, Any
 from decimal import Decimal
+from config import DB_CONFIG
+from utils import subtract_months, validate_date
 
-def calculate_repair_rate_history (board_code: str, end_date_str: str = "", months: int = 12) -> Dict[str, Any]:
+def calculate_repair_rate_history(board_code: str, end_date_str: str = "", months: int = 12) -> Dict[str, Any]:
     if not end_date_str:
         end_date = datetime.now().date()
     else:
@@ -31,18 +32,12 @@ def calculate_repair_rate_history (board_code: str, end_date_str: str = "", mont
             results[rate_type]["rate"].append(rates[rate_type]["rate"])
 
     return results
+
 def calculate_repair_rate(board_code, end_date):
     conn = None
     try:
-        # 连接到MySQL数据库
-        conn = pymysql.connect(
-            host='localhost',
-            user='root',
-            password='123456',
-            database='三江',
-            charset='utf8mb4',
-            cursorclass=pymysql.cursors.DictCursor
-        )
+        # 连接到MySQL数据库（使用配置文件中的参数）
+        conn = pymysql.connect(**DB_CONFIG)
 
         with conn.cursor() as cursor:
             # 验证输入的日期格式
@@ -174,33 +169,6 @@ def calculate_repair_rate(board_code, end_date):
     finally:
         if conn:
             conn.close()
-def subtract_months(dt, months):
-    """从给定日期减去指定的月份数，返回DATE对象"""
-    # 计算新的年份和月份
-    year = dt.year - (months // 12)
-    month = dt.month - (months % 12)
-
-    # 处理月份为负数的情况
-    if month <= 0:
-        year -= 1
-        month += 12
-
-    # 获取该月的最后一天
-    last_day = calendar.monthrange(year, month)[1]
-    day = min(dt.day, last_day)
-
-    # 返回新日期（作为DATE对象）
-    return datetime(year, month, day).date()
-
-
-def validate_date(date_str):
-    """验证日期格式是否正确"""
-    try:
-        datetime.strptime(date_str, '%Y-%m-%d')
-        return True
-    except ValueError:
-        return False
-
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:

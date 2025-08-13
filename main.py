@@ -23,11 +23,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app = FastAPI()
-
 @app.get("/api/{board_id}")
-async def read_item(board_id: str, date: str = "", months: int = 12):
-    return calculate_repair_rate_history (board_id, date, months)
+async def read_item(board_id: str, date: str = "", months: int = 24):
+    # 确保月份在有效范围内 (1-24)
+    months = max(1, min(24, months))
+    return calculate_repair_rate_history(board_id, date, months)
 
 
 @app.get("/board/materials")

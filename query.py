@@ -1,19 +1,13 @@
 import pymysql
 import json
+from config import DB_CONFIG
 
 def get_all_materials():
     """获取所有物料信息"""
     conn = None
     try:
-        # 连接到MySQL数据库（使用与tl90002.py相同的连接参数）
-        conn = pymysql.connect(
-            host='localhost',
-            user='root',
-            password='123456',
-            database='三江',
-            charset='utf8mb4',
-            cursorclass=pymysql.cursors.DictCursor
-        )
+        # 连接到MySQL数据库（使用配置文件中的参数）
+        conn = pymysql.connect(** DB_CONFIG)
         
         materials = []
         
