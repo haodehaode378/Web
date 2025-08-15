@@ -10,16 +10,18 @@
 
 # 数据库配置（合并连接参数和表名）
 DB_CONFIG = {
-    "host": "localhost",
-    "user": "root",
-    "password": "123456",
-    "database": "三江",
+    "host": "localhost",       
+    "user": "debian-sys-maint",            
+    "password": "G3DRxT0Kk6VsXZ9k",      
+    "database": "三江",        
+    "port": 33155,
+
     "material_table": "material_stats_sum",
     "repair_table": "repair_stats_sum"
 }
 
 DB_CONFIG1 = {
-    "host": "localhost",
+    "host": "172.16.60.2",
     "user": "root",
     "password": "123456",
     "database": "三江",

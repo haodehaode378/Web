@@ -27,7 +27,9 @@ app.add_middleware(
 async def read_item(board_id: str, date: str = "", months: int = 24):
     # 确保月份在有效范围内 (1-24)
     months = max(1, min(24, months))
-    return calculate_repair_rate_history(board_id, date, months)
+    result = calculate_repair_rate_history(board_id, date, months)
+    logger.info(f"请求处理完成: board_id={board_id}, date={date}, months={months}, 返回数据: {result}")
+    return result
 
 
 @app.get("/board/materials")

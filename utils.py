@@ -28,3 +28,32 @@ def validate_date(date_str: str) -> bool:
         return True
     except ValueError:
         return False
+    
+
+def get_first_day_of_current_month(date_str=None):
+    # 如果提供了日期字符串，转换为日期对象，否则使用当前日期
+    if date_str:
+        current_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+    else:
+        current_date = datetime.now().date()
+    
+    # 将日期的日份替换为1，即得到当月第一天
+    first_day = current_date.replace(day=1)
+    return first_day
+
+def get_first_day_of_next_month(date_str=None):
+    # 如果提供了日期字符串，转换为日期对象，否则使用当前日期
+    if date_str:
+        current_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+    else:
+        current_date = datetime.now().date()
+    
+    # 计算下个月1日
+    if current_date.month == 12:
+        # 12月的下个月是次年1月
+        next_month_first = current_date.replace(year=current_date.year + 1, month=1, day=1)
+    else:
+        # 其他月份直接加1个月
+        next_month_first = current_date.replace(month=current_date.month + 1, day=1)
+    
+    return next_month_first
